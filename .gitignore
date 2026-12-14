@@ -1,0 +1,35 @@
+﻿# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Terraform variables / secrets
+*.tfvars
+*.tfvars.json
+terraform.tfvars
+secrets.tfvars
+
+# Keys and credentials
+*.pem
+*.key
+*.ppk
+id_rsa
+id_rsa.pub
+service-account-key.json
+authorized_key.json
+
+# Yandex Cloud credentials
+yc-config/
+.yc/
+
+# Ansible
+*.retry
+ansible-vault-password.txt
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
