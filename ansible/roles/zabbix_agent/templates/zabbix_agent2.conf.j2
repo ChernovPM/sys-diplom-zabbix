@@ -1,0 +1,10 @@
+PidFile=/run/zabbix/zabbix_agent2.pid
+LogFile=/var/log/zabbix/zabbix_agent2.log
+LogFileSize=0
+
+Server=127.0.0.1,zabbix.ru-central1.internal
+ServerActive=zabbix.ru-central1.internal
+
+Hostname={{ inventory_hostname }}
+
+Include=/etc/zabbix/zabbix_agent2.d/*.conf

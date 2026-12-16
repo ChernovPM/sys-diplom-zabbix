@@ -1,0 +1,4 @@
+---
+- name: Restart Filebeat
+  ansible.builtin.command:
+    cmd: docker restart filebeat

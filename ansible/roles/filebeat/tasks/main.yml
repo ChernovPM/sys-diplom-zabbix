@@ -1,0 +1,77 @@
+---
+- name: Pull Filebeat Docker image
+  ansible.builtin.command:
+    cmd: docker pull docker.elastic.co/beats/filebeat:8.19.26
+  register: filebeat_pull
+  changed_when: "'Downloaded newer image' in filebeat_pull.stdout"
+
+- name: Create Filebeat configuration directory
+  ansible.builtin.file:
+    path: /etc/filebeat-docker
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Configure Filebeat
+  ansible.builtin.template:
+    src: filebeat.yml.j2
+    dest: /etc/filebeat-docker/filebeat.yml
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart Filebeat
+
+- name: Create Filebeat data volume
+  ansible.builtin.command:
+    cmd: docker volume create filebeat-data
+  changed_when: false
+
+- name: Test Filebeat configuration
+  ansible.builtin.command:
+    cmd: >
+      docker run --rm
+      --user root
+      -v /etc/filebeat-docker/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      docker.elastic.co/beats/filebeat:8.19.26
+      filebeat test config
+  changed_when: false
+
+- name: Load Nginx ingest pipelines
+  ansible.builtin.command:
+    cmd: >
+      docker run --rm
+      --user root
+      -v /etc/filebeat-docker/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      docker.elastic.co/beats/filebeat:8.19.26
+      filebeat setup --pipelines --modules nginx
+  run_once: true
+
+- name: Check Filebeat container
+  ansible.builtin.command:
+    cmd: docker container inspect filebeat
+  register: filebeat_container
+  failed_when: false
+  changed_when: false
+
+- name: Create Filebeat container
+  ansible.builtin.command:
+    cmd: >
+      docker run -d
+      --name filebeat
+      --hostname {{ inventory_hostname }}
+      --user root
+      --restart unless-stopped
+      --log-opt max-size=10m
+      --log-opt max-file=3
+      -v /etc/filebeat-docker/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      -v /var/log/nginx:/var/log/nginx:ro
+      -v filebeat-data:/usr/share/filebeat/data
+      docker.elastic.co/beats/filebeat:8.19.26
+      filebeat -e
+  when: filebeat_container.rc != 0
+
+- name: Ensure Filebeat container is running
+  ansible.builtin.command:
+    cmd: docker start filebeat
+  changed_when: false

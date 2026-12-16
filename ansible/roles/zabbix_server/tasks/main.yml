@@ -1,0 +1,48 @@
+---
+- name: Check existing Zabbix frontend configuration
+  ansible.builtin.stat:
+    path: /etc/zabbix/web/zabbix.conf.php
+  register: zabbix_frontend_config
+
+- name: Check existing Zabbix Server configuration
+  ansible.builtin.stat:
+    path: /etc/zabbix/zabbix_server.conf
+  register: zabbix_server_config
+
+- name: Check existing Zabbix installation
+  ansible.builtin.command:
+    cmd: sudo -u postgres psql -d zabbix -tAc "SELECT count(*) FROM dbversion;"
+  register: zabbix_database_check
+  changed_when: false
+  failed_when: false
+
+- name: Detect configured Zabbix installation
+  ansible.builtin.set_fact:
+    zabbix_already_configured: >-
+      {{
+        zabbix_frontend_config.stat.exists
+        and zabbix_server_config.stat.exists
+        and zabbix_database_check.rc == 0
+        and (zabbix_database_check.stdout | trim | int) > 0
+      }}
+
+- name: Protect existing Zabbix installation
+  ansible.builtin.debug:
+    msg: "Existing Zabbix installation detected. Database and configuration will be preserved."
+  when: zabbix_already_configured | bool
+
+- name: Install and configure new Zabbix Server
+  ansible.builtin.include_tasks: install.yml
+  when: not (zabbix_already_configured | bool)
+
+- name: Ensure Zabbix services are enabled and running
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - postgresql
+    - php8.3-fpm
+    - nginx
+    - zabbix-server
+    - zabbix-agent2

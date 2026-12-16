@@ -1,0 +1,123 @@
+---
+- name: Require database password for new installation
+  ansible.builtin.assert:
+    that:
+      - zabbix_db_password | length >= 12
+    fail_msg: "Set ZABBIX_DB_PASSWORD before installation."
+  no_log: true
+
+- name: Download Zabbix repository package
+  ansible.builtin.get_url:
+    url: https://repo.zabbix.com/zabbix/8.0/release/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_8.0+ubuntu24.04_all.deb
+    dest: /tmp/zabbix-release.deb
+    mode: "0644"
+
+- name: Install Zabbix repository
+  ansible.builtin.apt:
+    deb: /tmp/zabbix-release.deb
+
+- name: Install Zabbix Server packages
+  ansible.builtin.apt:
+    name: "{{ zabbix_server_packages }}"
+    state: present
+    update_cache: true
+
+- name: Enable and start PostgreSQL
+  ansible.builtin.systemd:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Check if Zabbix database already exists
+  ansible.builtin.command:
+    cmd: >
+      sudo -u postgres psql -tAc
+      "SELECT 1 FROM pg_database WHERE datname='zabbix';"
+  register: zabbix_db_exists
+  changed_when: false
+
+- name: Protect existing or partially configured database
+  ansible.builtin.assert:
+    that:
+      - zabbix_db_exists.stdout | trim != '1'
+    fail_msg: "Existing database detected. Automatic installation stopped to protect data."
+
+- name: Create Zabbix database user
+  community.postgresql.postgresql_user:
+    name: "{{ zabbix_db_user }}"
+    password: "{{ zabbix_db_password }}"
+    role_attr_flags: LOGIN,NOSUPERUSER,NOCREATEDB,NOCREATEROLE
+    state: present
+  become_user: postgres
+  no_log: true
+
+- name: Create Zabbix database
+  community.postgresql.postgresql_db:
+    name: "{{ zabbix_db_name }}"
+    owner: "{{ zabbix_db_user }}"
+    encoding: UTF8
+    state: present
+  become_user: postgres
+
+- name: Import initial Zabbix database schema
+  ansible.builtin.shell: |
+    set -o pipefail
+    zcat /usr/share/zabbix/sql-scripts/postgresql/server.sql.gz | \
+    psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U "{{ zabbix_db_user }}" -d "{{ zabbix_db_name }}"
+  args:
+    executable: /bin/bash
+  environment:
+    PGPASSWORD: "{{ zabbix_db_password }}"
+  no_log: true
+
+- name: Configure Zabbix Server
+  ansible.builtin.template:
+    src: zabbix_server.conf.j2
+    dest: /etc/zabbix/zabbix_server.conf
+    owner: root
+    group: zabbix
+    mode: "0640"
+  no_log: true
+
+- name: Configure Zabbix Nginx virtual host
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/zabbix/nginx.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Disable default Nginx website
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+
+- name: Enable Zabbix Nginx configuration
+  ansible.builtin.file:
+    src: /etc/zabbix/nginx.conf
+    dest: /etc/nginx/conf.d/zabbix.conf
+    state: link
+
+- name: Configure Zabbix frontend
+  ansible.builtin.template:
+    src: zabbix.conf.php.j2
+    dest: /etc/zabbix/web/zabbix.conf.php
+    owner: www-data
+    group: www-data
+    mode: "0600"
+  no_log: true
+
+- name: Validate Nginx configuration
+  ansible.builtin.command:
+    cmd: nginx -t
+  changed_when: false
+
+- name: Restart Zabbix services after installation
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: restarted
+    enabled: true
+  loop:
+    - php8.3-fpm
+    - nginx
+    - zabbix-server

@@ -1,0 +1,19 @@
+---
+zabbix_db_name: zabbix
+zabbix_db_user: zabbix
+zabbix_db_host: 127.0.0.1
+zabbix_db_port: 5432
+
+zabbix_db_password: "{{ lookup('ansible.builtin.env', 'ZABBIX_DB_PASSWORD') }}"
+
+zabbix_server_packages:
+  - postgresql
+  - zabbix-server-pgsql
+  - zabbix-frontend-php
+  - zabbix-nginx-conf
+  - zabbix-sql-scripts
+  - zabbix-agent2
+  - nginx
+  - php8.3-fpm
+  - php8.3-pgsql
+  - python3-psycopg2

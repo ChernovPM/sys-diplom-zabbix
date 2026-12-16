@@ -1,3 +1,4 @@
+
 resource "yandex_vpc_security_group" "bastion_sg" {
   name        = "bastion-sg"
   description = "Security group for bastion host"
@@ -43,7 +44,7 @@ resource "yandex_vpc_security_group" "alb_sg" {
 
     v4_cidr_blocks = [
       "10.10.30.0/24",
-      "10.10.40.0/24"
+      "10.10.60.0/24"
     ]
   }
 }
@@ -112,7 +113,13 @@ resource "yandex_vpc_security_group" "zabbix_sg" {
     protocol          = "TCP"
     port              = 10050
     predefined_target = "self_security_group"
+  }
 
+  ingress {
+    description    = "Zabbix active agent checks from internal network"
+    protocol       = "TCP"
+    port           = 10051
+    v4_cidr_blocks = ["10.10.0.0/16"]
   }
 
   egress {
@@ -168,10 +175,10 @@ resource "yandex_vpc_security_group" "kibana_sg" {
   network_id  = yandex_vpc_network.diplom_network.id
 
   ingress {
-    description    = "Public Kibana web interface"
+    description    = "Kibana web interface from administrator IP"
     protocol       = "TCP"
     port           = 5601
-    v4_cidr_blocks = ["0.0.0.0/0"]
+    v4_cidr_blocks = [var.admin_cidr]
   }
 
   ingress {

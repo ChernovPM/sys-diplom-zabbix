@@ -1,0 +1,7 @@
+---
+- name: Install Docker for Elastic Stack
+  hosts: elasticsearch:kibana:web
+  become: true
+
+  roles:
+    - docker

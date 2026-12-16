@@ -1,8 +1,4 @@
-data "yandex_compute_image" "ubuntu" {
-  family = "ubuntu-2404-lts"
-}
-
-resource "yandex_compute_instance" "bastion" {
+﻿resource "yandex_compute_instance" "bastion" {
   name                      = "bastion"
   hostname                  = "bastion"
   folder_id                 = var.folder_id
@@ -18,7 +14,7 @@ resource "yandex_compute_instance" "bastion" {
 
   boot_disk {
     initialize_params {
-      image_id = data.yandex_compute_image.ubuntu.id
+      image_id = "fd8n24anq74mi1p5ln3h"
       type     = "network-hdd"
       size     = 10
     }
@@ -35,7 +31,7 @@ resource "yandex_compute_instance" "bastion" {
   }
 
   scheduling_policy {
-    preemptible = true
+    preemptible = false
   }
 }
 
@@ -55,7 +51,7 @@ resource "yandex_compute_instance" "web_1" {
 
   boot_disk {
     initialize_params {
-      image_id = data.yandex_compute_image.ubuntu.id
+      image_id = "fd8n24anq74mi1p5ln3h"
       type     = "network-hdd"
       size     = 10
     }
@@ -72,7 +68,7 @@ resource "yandex_compute_instance" "web_1" {
   }
 
   scheduling_policy {
-    preemptible = true
+    preemptible = false
   }
 }
 
@@ -92,7 +88,7 @@ resource "yandex_compute_instance" "web_2" {
 
   boot_disk {
     initialize_params {
-      image_id = data.yandex_compute_image.ubuntu.id
+      image_id = "fd8n24anq74mi1p5ln3h"
       type     = "network-hdd"
       size     = 10
     }
@@ -109,7 +105,7 @@ resource "yandex_compute_instance" "web_2" {
   }
 
   scheduling_policy {
-    preemptible = true
+    preemptible = false
   }
 }
 
@@ -129,7 +125,7 @@ resource "yandex_compute_instance" "elasticsearch" {
 
   boot_disk {
     initialize_params {
-      image_id = data.yandex_compute_image.ubuntu.id
+      image_id = "fd8n24anq74mi1p5ln3h"
       type     = "network-hdd"
       size     = 10
     }
@@ -146,7 +142,7 @@ resource "yandex_compute_instance" "elasticsearch" {
   }
 
   scheduling_policy {
-    preemptible = true
+    preemptible = false
   }
 }
 
@@ -166,7 +162,7 @@ resource "yandex_compute_instance" "zabbix" {
 
   boot_disk {
     initialize_params {
-      image_id = data.yandex_compute_image.ubuntu.id
+      image_id = "fd8n24anq74mi1p5ln3h"
       type     = "network-hdd"
       size     = 10
     }
@@ -183,7 +179,7 @@ resource "yandex_compute_instance" "zabbix" {
   }
 
   scheduling_policy {
-    preemptible = true
+    preemptible = false
   }
 }
 
@@ -203,7 +199,7 @@ resource "yandex_compute_instance" "kibana" {
 
   boot_disk {
     initialize_params {
-      image_id = data.yandex_compute_image.ubuntu.id
+      image_id = "fd8n24anq74mi1p5ln3h"
       type     = "network-hdd"
       size     = 10
     }
@@ -220,6 +216,6 @@ resource "yandex_compute_instance" "kibana" {
   }
 
   scheduling_policy {
-    preemptible = true
+    preemptible = false
   }
 }

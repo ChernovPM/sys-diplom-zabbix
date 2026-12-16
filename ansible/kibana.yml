@@ -1,0 +1,8 @@
+---
+- name: Deploy Kibana in Docker
+  hosts: kibana
+  become: true
+
+  roles:
+    - docker
+    - kibana

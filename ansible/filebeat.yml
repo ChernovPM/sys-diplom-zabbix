@@ -1,0 +1,8 @@
+---
+- name: Deploy Filebeat in Docker
+  hosts: web
+  become: true
+
+  roles:
+    - docker
+    - filebeat

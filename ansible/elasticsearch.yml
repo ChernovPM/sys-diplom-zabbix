@@ -1,0 +1,8 @@
+---
+- name: Deploy Elasticsearch in Docker
+  hosts: elasticsearch
+  become: true
+
+  roles:
+    - docker
+    - elasticsearch

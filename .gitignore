@@ -33,3 +33,8 @@ ansible-vault-password.txt
 Thumbs.db
 .vscode/
 .idea/
+
+# Temporary Terraform and recovery files
+*.tfplan
+terraform/diagnostic-cloud-init.yaml
+terraform/recovery-user-data.yaml

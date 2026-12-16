@@ -1,0 +1,49 @@
+---
+- name: Pull Kibana Docker image
+  ansible.builtin.command:
+    cmd: docker pull docker.elastic.co/kibana/kibana:8.19.26
+  register: kibana_pull
+  changed_when: "'Downloaded newer image' in kibana_pull.stdout"
+
+- name: Create Kibana data volume
+  ansible.builtin.command:
+    cmd: docker volume create kibana-data
+  changed_when: false
+
+- name: Check Kibana container
+  ansible.builtin.command:
+    cmd: docker container inspect kibana
+  register: kibana_container
+  failed_when: false
+  changed_when: false
+
+- name: Create Kibana container
+  ansible.builtin.command:
+    cmd: >
+      docker run -d
+      --name kibana
+      --restart unless-stopped
+      -p 5601:5601
+      -e SERVER_HOST=0.0.0.0
+      -e SERVER_NAME=kibana
+      -e 'ELASTICSEARCH_HOSTS=["http://elasticsearch.ru-central1.internal:9200"]'
+      -e "NODE_OPTIONS=--max-old-space-size=1536"
+      --log-opt max-size=10m
+      --log-opt max-file=3
+      -v kibana-data:/usr/share/kibana/data
+      docker.elastic.co/kibana/kibana:8.19.26
+  when: kibana_container.rc != 0
+
+- name: Ensure Kibana container is running
+  ansible.builtin.command:
+    cmd: docker start kibana
+  changed_when: false
+
+- name: Wait for Kibana HTTP API
+  ansible.builtin.uri:
+    url: http://127.0.0.1:5601/api/status
+    status_code: 200
+  register: kibana_health
+  until: kibana_health.status | default(0) == 200
+  retries: 40
+  delay: 15

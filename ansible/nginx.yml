@@ -1,0 +1,7 @@
+---
+- name: Configure web servers
+  hosts: web
+  become: true
+  serial: 1
+  roles:
+    - nginx

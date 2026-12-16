@@ -1,0 +1,6 @@
+---
+- name: Deploy Zabbix Server
+  hosts: zabbix
+  become: true
+  roles:
+    - zabbix_server
